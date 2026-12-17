@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bitácora de Procesos · Cachitos Al Sol · Javiera Celis Orrego</title>
-<meta name="description" content="Explora la bitácora de procesos del proyecto de título Cachitos Al Sol, de Javiera Celis Orrego.">
+<title>Bitácora de Procesos · Cachitos al Sol · Javiera Celis Orrego</title>
+<meta name="description" content="Explora la bitácora de procesos del proyecto de título Cachitos al Sol, de Javiera Celis Orrego.">
 <meta name="theme-color" content="#FFD829">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -226,9 +226,13 @@
     padding: 0 9% 0 4%;
     pointer-events: none;
     z-index: 0;
-    transition: opacity .35s ease, transform .35s ease;
+    transition: opacity .45s ease .5s, transform .45s ease .5s; /* aparece cuando la tapa ya se asentó */
   }
-  .bienvenida.oculta { opacity: 0; transform: translateX(-12px); transition-duration: .2s; }
+  .bienvenida.oculta { opacity: 0; transform: translateX(-12px); transition-duration: .2s; transition-delay: 0s; }
+  /* Ajuste de párrafo equilibrado (como "Balance" en Figma): evita viudas */
+  .bienvenida h1, .bienvenida p, .bienvenida .gesto span, .final p {
+    text-wrap: balance;
+  }
   .bienvenida h1 {
     font-size: 1.55em;
     font-weight: 500;
@@ -256,6 +260,50 @@
     100%     { transform: translateX(6px); }
   }
 
+  /* ---------- Final: botón para voltear la bitácora ---------- */
+  .final {
+    position: absolute;
+    top: 0; right: 0;
+    width: 50%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0 4% 0 9%;
+    z-index: 3;
+    pointer-events: none;
+    transition: opacity .45s ease .45s, transform .45s ease .45s;
+  }
+  .final.oculta { opacity: 0; transform: translateX(12px); pointer-events: none; transition-duration: .2s; transition-delay: 0s; }
+  .final p {
+    font-size: 1em;
+    line-height: 1.4;
+    max-width: 20em;
+    margin-bottom: 1.2em;
+  }
+  .final p strong { display: block; font-size: 1.55em; font-weight: 500; line-height: 1.15; margin-bottom: .5em; }
+  .volver {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    font: inherit;
+    color: var(--negro);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+    padding: 0;
+    touch-action: manipulation;
+    pointer-events: auto;
+  }
+  .final.oculta .volver { pointer-events: none; }
+  .volver svg { width: calc(var(--tam-flecha) * 0.85); height: auto; aspect-ratio: 1; flex: none; overflow: visible; transition: transform .45s cubic-bezier(.45,.05,.25,1); }
+  .volver:hover svg { transform: rotate(-35deg); }
+  .volver:active svg { transform: rotate(-35deg) scale(.94); }
+  .volver span { text-wrap: balance; max-width: 13em; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
+  .volver:focus-visible { outline: 2px solid var(--negro); outline-offset: 6px; border-radius: 8px; }
+
   .ayuda-sr {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
@@ -280,6 +328,11 @@
     .bienvenida h1 { font-size: 13.5px; margin-bottom: .6em; }
     .bienvenida p { font-size: 11.5px; line-height: 1.35; }
     .bienvenida .gesto { display: none; }
+    .final { padding: 0 0 0 6%; }
+    .final p { font-size: 11.5px; line-height: 1.35; margin-bottom: 1em; }
+    .final p strong { font-size: 13.5px; }
+    .volver { font-size: 12px; gap: .6em; }
+    .volver svg { width: 40px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -291,7 +344,7 @@
 <main>
   <p class="rotulo sup-izq">Javiera Celis Orrego</p>
   <p class="rotulo sup-der">2026</p>
-  <p class="rotulo inf-izq">Cachitos Al Sol</p>
+  <p class="rotulo inf-izq">Cachitos al Sol</p>
   <p class="rotulo inf-der">Bitácora de<br>Procesos</p>
 
   <button class="flecha ant" type="button" aria-label="Página anterior" disabled>
@@ -315,6 +368,20 @@
         </svg>
         <span>Arrastra hacia la izquierda para pasar la página</span>
       </div>
+    </div>
+
+    <div class="final oculta" id="final">
+      <p><strong>¡Llegaste al final!</strong>Gracias por recorrer mi bitácora de procesos.</p>
+      <button class="volver" id="volver" type="button" tabindex="-1">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <use href="#circulo"/>
+          <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#lapiz)">
+            <path d="M68 38 A21 21 0 1 0 71 55" stroke-width="3.6"/>
+            <path d="M69 24 L69 39 L54 39" stroke-width="3.6"/>
+          </g>
+        </svg>
+        <span>Voltear la bitácora y volver al inicio</span>
+      </button>
     </div>
 
     <div class="libro" id="libro">
@@ -471,6 +538,8 @@
   const inputIr = document.getElementById("ir");
   const bienvenida = document.getElementById("bienvenida");
   const estadoSR = document.getElementById("estado-sr");
+  const finalEl = document.getElementById("final");
+  const volverBtn = document.getElementById("volver");
   document.getElementById("total").textContent = dos(N + 1);
 
   function cargarImagenes(desde, hasta) {
@@ -487,6 +556,10 @@
     sig.disabled = vista === N + 1;
     if (document.activeElement !== inputIr) inputIr.value = dos(vista);
     bienvenida.classList.toggle("oculta", vista !== 0);
+    finalEl.classList.toggle("oculta", vista !== N + 1);
+    finalEl.setAttribute("aria-hidden", vista !== N + 1);
+    bienvenida.setAttribute("aria-hidden", vista !== 0);
+    volverBtn.tabIndex = vista === N + 1 ? 0 : -1;
     estadoSR.textContent = vista === 0 ? "Tapa" : vista === N + 1 ? "Contratapa" : `Plana ${vista} de ${N}`;
     cargarImagenes(vista - 3, vista + 3);
   }
@@ -507,6 +580,17 @@
   }
   const siguiente = () => irA(vista + 1);
   const anterior  = () => irA(vista - 1);
+
+  // Al final: voltea la bitácora entera sobre el lomo y vuelve a la tapa.
+  // Todas las hojas giran juntas como un solo bloque (el libro cerrado).
+  function voltearLibro() {
+    if (vista !== N + 1) return;
+    cargarImagenes(0, 1);
+    for (const h of hojas) animar(h, 0, 1150, easeInOut);
+    vista = 0;
+    actualizarUI();
+  }
+  volverBtn.addEventListener("click", voltearLibro);
 
   sig.addEventListener("click", siguiente);
   ant.addEventListener("click", anterior);
