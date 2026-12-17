@@ -1,167 +1,514 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profeteus Access</title>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
-    <link href='https://fonts.googleapis.com/css?family=Source+Sans+Pro:300' rel='stylesheet' type='text/css'>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitácora de Procesos · Cachitos Al Sol · Javiera Celis Orrego</title>
+<meta name="description" content="Explora la bitácora de procesos del proyecto de título Cachitos Al Sol, de Javiera Celis Orrego.">
+<meta name="theme-color" content="#FFD829">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amarillo: #FFD829;
+    --negro: #000000;
+    /* Proporción de una página (media plana): 1500 x 2420 px */
+    --ratio: 1500 / 2420;
+    /* Alto de la página: el mayor posible sin pasarse del ancho disponible */
+    --alto: min(81.5vh, 81.5svh, calc(57.5vw * 2420 / 3000));
+    --ancho-pag: calc(var(--alto) * 1500 / 2420);
+    --radio: calc(var(--ancho-pag) * 0.075);
+    --margen: clamp(20px, 5.1vw, 98px);
+    --tam-texto: clamp(14px, 1.05vw, 20px);
+  }
 
-    <style>
-        span {
-            min-width: 5px;
-            display: inline-block;
-            font-family: 'Source Sans Pro', sans-serif;
-            font-size: 0.85em;
-            letter-spacing: 1.5px;
-            color: #ED1B34;
-        }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
-            background: #111;
-            position: relative;
-        }
+  html, body {
+    height: 100%;
+    background: var(--amarillo);
+    color: var(--negro);
+    font-family: "Fira Sans", system-ui, sans-serif;
+    font-size: var(--tam-texto);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-        body, html {
-            height: 100%;
-        }
+  main {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    display: grid;
+    place-items: center;
+  }
 
-        .text {
-            overflow: hidden;
-            height: auto;
-        }
+  /* ---------- Textos de las esquinas ---------- */
+  .rotulo {
+    position: absolute;
+    line-height: 1.2;
+    font-weight: 400;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .sup-izq { top: calc(var(--margen) * 0.97); left: var(--margen); }
+  .sup-der { top: calc(var(--margen) * 0.97); right: var(--margen); text-align: right; }
+  .inf-izq { bottom: calc(var(--margen) * 0.97); left: var(--margen); }
+  .inf-der { bottom: calc(var(--margen) * 0.97); right: var(--margen); text-align: right; }
 
-        /* Logo central */
-        .logo-container {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            opacity: 0;
-            z-index: 1000;
-        }
+  .contador {
+    position: absolute;
+    left: 50%;
+    bottom: calc((100vh - var(--alto)) / 2 - 2.4em);
+    bottom: calc((100svh - var(--alto)) / 2 - 2.4em);
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    z-index: 5;
+  }
 
-        .logo-container.show {
-            animation: logoAppear 1s ease-out forwards, 
-                       glowPulse 2s ease-in-out infinite 1s;
-        }
+  /* ---------- Flechas ---------- */
+  .flecha {
+    position: absolute;
+    top: 50%;
+    width: clamp(48px, 5.6vw, 108px);
+    aspect-ratio: 1;
+    transform: translateY(-50%);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--negro);
+    z-index: 6;
+    transition: opacity .35s ease, transform .2s ease;
+  }
+  .flecha svg { width: 100%; height: 100%; overflow: visible; }
+  .flecha.ant { left: calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - clamp(48px, 5.6vw, 108px)); }
+  .flecha.sig { right: calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - clamp(48px, 5.6vw, 108px)); }
+  .flecha:hover:not(:disabled) { transform: translateY(-50%) scale(1.06); }
+  .flecha:active:not(:disabled) { transform: translateY(-50%) scale(0.96); }
+  .flecha:disabled { opacity: .22; cursor: default; }
+  .flecha:focus-visible { outline: 2px solid var(--negro); outline-offset: 6px; border-radius: 50%; }
 
-        .logo-container img {
-            max-width: 400px;
-            height: auto;
-            filter: drop-shadow(0 0 20px rgba(237, 27, 52, 0.5))
-                    drop-shadow(0 0 40px rgba(237, 27, 52, 0.3));
-            animation: glitch 3s infinite;
-        }
+  /* ---------- Libro ---------- */
+  .escena {
+    position: relative;
+    width: calc(var(--ancho-pag) * 2);
+    height: var(--alto);
+    z-index: 2;
+  }
 
-        @keyframes logoAppear {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.5);
-            }
-            60% {
-                transform: translate(-50%, -50%) scale(1.1);
-            }
-            100% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-        }
+  /* La perspectiva se aplica a las hojas (hijas directas); el libro queda plano
+     para que el orden de apilado (z-index) de las hojas sea confiable. */
+  .libro {
+    position: absolute;
+    inset: 0;
+    perspective: calc(var(--ancho-pag) * 5);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
-        @keyframes glowPulse {
-            0%, 100% {
-                filter: drop-shadow(0 0 20px rgba(237, 27, 52, 0.5))
-                        drop-shadow(0 0 40px rgba(237, 27, 52, 0.3));
-            }
-            50% {
-                filter: drop-shadow(0 0 30px rgba(237, 27, 52, 0.7))
-                        drop-shadow(0 0 60px rgba(237, 27, 52, 0.5))
-                        drop-shadow(0 0 90px rgba(237, 27, 52, 0.3));
-            }
-        }
+  /* Sombra en el "suelo" que sigue al libro (cerrado: solo a la derecha) */
+  .sombra {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%; width: 50%;
+    border-radius: 0 var(--radio) var(--radio) 0;
+    box-shadow: 0 1.2vh 3vh rgba(0,0,0,.18), 0 .3vh .8vh rgba(0,0,0,.12);
+    transition: left .9s cubic-bezier(.45,.05,.25,1), width .9s cubic-bezier(.45,.05,.25,1),
+                border-radius .9s ease;
+    pointer-events: none;
+  }
+  .libro[data-estado="abierto"] .sombra { left: 0; width: 100%; border-radius: var(--radio); }
+  .libro[data-estado="final"] .sombra   { left: 0; width: 50%; border-radius: var(--radio) 0 0 var(--radio); }
 
-        @keyframes glitch {
-            0%, 90%, 100% {
-                transform: translate(0, 0);
-            }
-            91% {
-                transform: translate(-2px, 2px);
-            }
-            92% {
-                transform: translate(2px, -2px);
-            }
-            93% {
-                transform: translate(-2px, -2px);
-            }
-            94% {
-                transform: translate(2px, 2px);
-            }
-            95% {
-                transform: translate(0, 0);
-            }
-        }
+  /* Cada hoja ocupa la mitad derecha y gira sobre el lomo (borde izquierdo) */
+  .hoja {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 50%;
+    height: 100%;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    transform: rotateY(0deg);
+    transition: transform var(--dur, .9s) cubic-bezier(.45,.05,.25,1);
+    will-change: transform;
+  }
+  .hoja.volteada { transform: rotateY(-180deg); }
+  .hoja.arrastrando { transition: none; }
 
-        /* Overlay oscuro para resaltar logo */
-        .overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0);
-            z-index: 999;
-            pointer-events: none;
-            transition: background 1s ease;
-        }
+  .cara {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: #f3eedd;
+  }
+  /* Anverso: página derecha (esquinas redondeadas afuera, a la derecha) */
+  .cara.frente { border-radius: 0 var(--radio) var(--radio) 0; }
+  /* Reverso: página izquierda (esquinas redondeadas a la izquierda) */
+  .cara.dorso  { transform: rotateY(180deg); border-radius: var(--radio) 0 0 var(--radio); }
 
-        .overlay.show {
-            background: rgba(0, 0, 0, 0.7);
-        }
-    </style>
+  .cara img {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 200%;          /* cada plana es una doble página: se muestra la mitad */
+    max-width: none;
+    object-fit: fill;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease;
+  }
+  .cara img.cargada { opacity: 1; }
+  .cara.frente img { left: -100%; }   /* mitad derecha de la plana */
+  .cara.dorso  img { left: 0; }       /* mitad izquierda de la plana */
+  .cara.tapa img   { left: 0; width: 100%; }
+
+  .cara.tapa { background: #1c1c1c; }
+
+  /* Sombreado que da volumen mientras la hoja gira */
+  .cara::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--luz, 0);
+  }
+  .cara.frente::after { background: linear-gradient(to right, rgba(0,0,0,.35), rgba(0,0,0,.08) 40%, rgba(255,255,255,.08)); }
+  .cara.dorso::after  { background: linear-gradient(to left,  rgba(0,0,0,.35), rgba(0,0,0,.08) 40%, rgba(255,255,255,.08)); }
+
+  /* Leve sombra del lomo sobre el papel */
+  .cara.frente:not(.tapa)::before,
+  .cara.dorso:not(.tapa)::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 7%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .cara.frente:not(.tapa)::before { left: 0;  background: linear-gradient(to right, rgba(0,0,0,.10), transparent); }
+  .cara.dorso:not(.tapa)::before  { right: 0; background: linear-gradient(to left,  rgba(0,0,0,.10), transparent); }
+
+  /* Zonas clicables sobre el libro */
+  .zona {
+    position: absolute;
+    top: 0; bottom: 0; width: 50%;
+    z-index: 900;
+    cursor: pointer;
+  }
+  .zona.izq { left: 0; }
+  .zona.der { right: 0; }
+  .zona[hidden] { display: none; }
+
+  .ayuda-sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* ---------- Responsive: pantallas angostas / celulares ---------- */
+  @media (max-width: 820px), (max-aspect-ratio: 1/1) {
+    :root {
+      --alto: min(calc(94vw * 2420 / 3000), 62vh, 62svh);
+      --margen: 20px;
+      --tam-texto: 14px;
+    }
+    .flecha {
+      top: auto;
+      bottom: 22px;
+      transform: none;
+      width: 52px;
+    }
+    .flecha:hover:not(:disabled),
+    .flecha:active:not(:disabled) { transform: none; }
+    .flecha.ant { left: calc(50% - 110px); }
+    .flecha.sig { right: calc(50% - 110px); }
+    .contador {
+      bottom: 38px;
+    }
+    .inf-izq, .inf-der { bottom: 90px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hoja, .sombra { transition-duration: .01s; }
+  }
+</style>
 </head>
 <body>
+<main>
+  <p class="rotulo sup-izq">Javiera Celis Orrego</p>
+  <p class="rotulo sup-der">2026</p>
+  <p class="rotulo inf-izq">Cachitos Al Sol</p>
+  <p class="rotulo inf-der">Bitácora de<br>Procesos</p>
 
-    <div class="overlay"></div>
-    <div class="logo-container">
-        <img src="image.png" alt="Profeteus Logo">
+  <button class="flecha ant" type="button" aria-label="Página anterior" disabled>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#flecha-izq"/></svg>
+  </button>
+
+  <div class="escena">
+    <div class="libro" id="libro" data-estado="cerrado" aria-live="polite">
+      <div class="sombra"></div>
+      <div class="zona izq" hidden aria-hidden="true"></div>
+      <div class="zona der" aria-hidden="true"></div>
     </div>
+  </div>
 
-    <p class="text" data-text="/n<!-- SISTEMA PROFETEUS v2.7.3 --> /n /n<script> /n  const target = 'gobierno.secret.db'; /n  function infiltrate() { /n    console.log('Profeteus está accediendo a tus datos...'); /n /n    // Bypassing firewall /n    let security = { /n      firewall: 'active', /n      encryption: 'AES-256', /n      status: 'VULNERABLE' /n    }; /n /n    if(security.firewall === 'active') { /n      security.firewall = 'BYPASSED'; /n      access_granted = true; /n    } /n /n    // Extrayendo información /n    fetch('/api/classified/documents') /n      .then(response => response.json()) /n      .then(data => { /n        const corruption = data.filter(item => item.illegal === true); /n        console.log('Registros comprometedores:', corruption.length); /n      }); /n  } /n</script> /n /n<style> /n  .evidence { /n    display: block; /n    color: #ED1B34; /n    font-weight: bold; /n  } /n /n  .hidden-data::before { /n    content: 'CLASIFICADO'; /n    opacity: 0; /n    transition: opacity 0.3s; /n  } /n /n  .hidden-data:hover::before { /n    opacity: 1; /* Revelando secretos */ /n  } /n</style> /n /n<div class='profeteus-scan'> /n  <h1>ANÁLISIS COMPLETADO</h1> /n  <ul class='findings'> /n    <li>847 transacciones irregulares</li> /n    <li>23 políticos comprometidos</li> /n    <li>$156M en fondos desviados</li> /n  </ul> /n</div> /n /nvar evidence_secured = true; /nvar traces_deleted = true; /n /nfunction disconnect() { /n  console.log('Borrando rastros...'); /n  for(let i = 0; i < logs.length; i++) { /n    logs[i] = null; // Limpiando registros /n  } /n  return 'SESIÓN FINALIZADA'; /n} /n /n<!-- No hay Firewall que detenga la verdad -->"></p>
+  <button class="flecha sig" type="button" aria-label="Página siguiente">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#flecha-der"/></svg>
+  </button>
 
-    <script>
-        var printText = $('.text').data('text');
+  <p class="contador"><span id="actual">00</span>/<span id="total">00</span></p>
+  <p class="ayuda-sr" id="estado-sr"></p>
+</main>
 
-        var contentArray = printText.split('/n');
-        var totalLines = contentArray.length;
-        var completedLines = 0;
+<!-- Flechas con trazo "a mano" -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="lapiz" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="ruido"/>
+      <feDisplacementMap in="SourceGraphic" in2="ruido" scale="2.2"/>
+    </filter>
+    <g id="circulo" fill="none" stroke="currentColor" stroke-linecap="round" filter="url(#lapiz)">
+      <path d="M50 4.5 C75 4 96 22 95.5 50 C95 76 75 96 49 95.5 C23 95 4 75 4.5 49 C5 24 25 5 52 6" stroke-width="3.6"/>
+      <path d="M47 6.5 C72 5 93.5 25 93 51 C92 77 72 94 48 93.5 C24 93 6.5 73 7 48" stroke-width="1.4" opacity=".75"/>
+    </g>
+    <g id="flecha-der">
+      <use href="#circulo"/>
+      <path d="M38 27 L64 50 L39 73" fill="none" stroke="currentColor" stroke-width="3.6"
+            stroke-linecap="round" stroke-linejoin="round" filter="url(#lapiz)"/>
+      <path d="M40 28.5 L62 50.5 L41 71" fill="none" stroke="currentColor" stroke-width="1.3"
+            stroke-linecap="round" opacity=".7" filter="url(#lapiz)"/>
+    </g>
+    <g id="flecha-izq" transform="translate(100 0) scale(-1 1)">
+      <use href="#flecha-der"/>
+    </g>
+  </defs>
+</svg>
 
-        $.each(contentArray, function(index, newLine) {
-            $('.text').append('<span style="display:block;" id="'+index+'"></span>');
-            
-            var lineID = index;
-            var self = $(this);
-            setTimeout(function () {
-                $.each(self, function(index, chunk){
-                    setTimeout(function () {
-                        $('#'+lineID).append("<span>"+chunk+"</span>");
-                        $('body, html').scrollTop($(document).height());
-                    }, index*5);
-                });
-                
-                // Contador de líneas completadas
-                completedLines++;
-                
-                // Cuando termine todo el código, mostrar logo
-                if(completedLines === totalLines) {
-                    setTimeout(function() {
-                        $('.overlay').addClass('show');
-                        $('.logo-container').addClass('show');
-                    }, 1000);
-                }
-            }, index*100);
-        });
-    </script>
+<script>
+(() => {
+  /* ======== Configuración ======== */
+  const CARPETA = "recortadas/";
+  const TAPA = "tapa.webp";
+  const CONTRATAPA = "tapatrasera.webp";
+  // Planas en orden (la 26 no existe en el escaneo; si la agregas, quita el filtro)
+  const PLANAS = Array.from({ length: 37 }, (_, i) => i + 1)
+    .filter(n => n !== 26)
+    .map(n => `plana${n}.webp`);
+  let DURACION = 900; // ms, igual que la transición CSS (--dur)
 
+  /* ======== Construcción de las hojas ========
+     Hoja 0:     anverso = tapa,                 reverso = mitad izq. de plana 1
+     Hoja k:     anverso = mitad der. de plana k, reverso = mitad izq. de plana k+1
+     Hoja final: anverso = mitad der. última,    reverso = contratapa
+     Vistas: 0 = cerrado (tapa), 1..N = planas, N+1 = cerrado (contratapa)   */
+  const libro = document.getElementById("libro");
+  const zonaIzq = libro.querySelector(".zona.izq");
+  const zonaDer = libro.querySelector(".zona.der");
+  const hojas = [];
+  const N = PLANAS.length;
+
+  function crearCara(clase, src, alt) {
+    const cara = document.createElement("div");
+    cara.className = "cara " + clase;
+    const img = document.createElement("img");
+    img.alt = alt;
+    img.decoding = "async";
+    img.draggable = false;
+    img.dataset.src = CARPETA + src;
+    img.addEventListener("load", () => img.classList.add("cargada"));
+    cara.appendChild(img);
+    return cara;
+  }
+
+  for (let i = 0; i <= N; i++) {
+    const hoja = document.createElement("div");
+    hoja.className = "hoja";
+    const frente = i === 0
+      ? crearCara("frente tapa", TAPA, "Tapa de la bitácora")
+      : crearCara("frente", PLANAS[i - 1], `Plana ${i}, página derecha`);
+    const dorso = i === N
+      ? crearCara("dorso tapa", CONTRATAPA, "Contratapa de la bitácora")
+      : crearCara("dorso", PLANAS[i], `Plana ${i + 1}, página izquierda`);
+    hoja.append(frente, dorso);
+    libro.insertBefore(hoja, zonaIzq);
+    hojas.push(hoja);
+  }
+
+  /* ======== Estado ======== */
+  let vista = 0;            // cuántas hojas están volteadas
+  let ocupado = false;
+  const ant = document.querySelector(".flecha.ant");
+  const sig = document.querySelector(".flecha.sig");
+  const txtActual = document.getElementById("actual");
+  const txtTotal = document.getElementById("total");
+  const estadoSR = document.getElementById("estado-sr");
+  const dos = n => String(n).padStart(2, "0");
+  txtTotal.textContent = dos(N + 1);
+
+  function ordenarCapas(enMovimiento = -1) {
+    hojas.forEach((h, i) => {
+      // Las no volteadas: la primera arriba. Las volteadas: la última arriba.
+      let z = i < vista ? i + 1 : N + 1 - i;
+      if (i === enMovimiento) z = 800;
+      h.style.zIndex = z;
+    });
+  }
+
+  // Carga perezosa: solo las imágenes cercanas a la vista actual
+  function cargarCercanas() {
+    for (let i = Math.max(0, vista - 2); i <= Math.min(N, vista + 2); i++) {
+      hojas[i].querySelectorAll("img[data-src]").forEach(img => {
+        img.src = img.dataset.src;
+        img.removeAttribute("data-src");
+      });
+    }
+  }
+
+  function actualizarUI() {
+    libro.dataset.estado = vista === 0 ? "cerrado" : vista === N + 1 ? "final" : "abierto";
+    ant.disabled = vista === 0;
+    sig.disabled = vista === N + 1;
+    zonaIzq.hidden = vista === 0;
+    zonaDer.hidden = vista === N + 1;
+    txtActual.textContent = dos(vista);
+    estadoSR.textContent = vista === 0 ? "Tapa" : vista === N + 1 ? "Contratapa" : `Plana ${vista} de ${N}`;
+    cargarCercanas();
+  }
+
+  function animarLuz(hoja, haciaAdelante) {
+    // Sombreado que sube a la mitad del giro y luego baja
+    const caras = hoja.querySelectorAll(".cara");
+    const t0 = performance.now();
+    function paso(t) {
+      const p = Math.min(1, (t - t0) / DURACION);
+      const luz = Math.sin(p * Math.PI);
+      caras.forEach(c => c.style.setProperty("--luz", luz.toFixed(3)));
+      if (p < 1) requestAnimationFrame(paso);
+    }
+    requestAnimationFrame(paso);
+  }
+
+  function irA(destino) {
+    if (ocupado || destino < 0 || destino > N + 1 || destino === vista) return;
+    const adelante = destino > vista;
+    const idx = adelante ? vista : vista - 1;
+    const hoja = hojas[idx];
+    ocupado = true;
+    ordenarCapas(idx);
+    hoja.classList.toggle("volteada", adelante);
+    animarLuz(hoja, adelante);
+    vista = destino;
+    actualizarUI();
+    setTimeout(() => { ocupado = false; ordenarCapas(); }, DURACION);
+  }
+  const siguiente = () => irA(vista + 1);
+  const anterior  = () => irA(vista - 1);
+
+  sig.addEventListener("click", siguiente);
+  ant.addEventListener("click", anterior);
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); siguiente(); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); anterior(); }
+    if (e.key === "Home") hojear(0);
+    if (e.key === "End") hojear(N + 1);
+  });
+
+  // Hojea rápidamente, una hoja a la vez, hasta llegar al destino
+  let hojeando = false;
+  async function hojear(destino) {
+    if (hojeando) return;
+    hojeando = true;
+    DURACION = 260;
+    libro.style.setProperty("--dur", "0.26s");
+    while (vista !== destino) {
+      if (!ocupado) irA(vista + (destino > vista ? 1 : -1));
+      await new Promise(r => setTimeout(r, 30));
+    }
+    await new Promise(r => setTimeout(r, DURACION));
+    DURACION = 900;
+    libro.style.removeProperty("--dur");
+    hojeando = false;
+  }
+
+  /* ======== Arrastrar la hoja con el dedo o el mouse ======== */
+  let arrastre = null;
+
+  libro.addEventListener("pointerdown", e => {
+    if (ocupado || e.button > 0) return;
+    const r = libro.getBoundingClientRect();
+    const lado = (e.clientX - r.left) < r.width / 2 ? "izq" : "der";
+    if (lado === "der" && vista === N + 1) return;
+    if (lado === "izq" && vista === 0) return;
+    const idx = lado === "der" ? vista : vista - 1;
+    arrastre = { lado, idx, x0: e.clientX, ancho: r.width / 2, movido: false, id: e.pointerId };
+  });
+
+  libro.addEventListener("pointermove", e => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dx = e.clientX - arrastre.x0;
+    if (!arrastre.movido && Math.abs(dx) < 8) return;
+    const hoja = hojas[arrastre.idx];
+    if (!arrastre.movido) {
+      arrastre.movido = true;
+      libro.setPointerCapture(e.pointerId);
+      ordenarCapas(arrastre.idx);
+      hoja.classList.add("arrastrando");
+      cargarVecinasDe(arrastre.idx);
+    }
+    // progreso 0 (plana) → 1 (volteada)
+    let p = arrastre.lado === "der" ? -dx / (arrastre.ancho * 2) : 1 - dx / (arrastre.ancho * 2);
+    p = Math.max(0, Math.min(1, p));
+    arrastre.p = p;
+    hoja.style.transform = `rotateY(${-180 * p}deg)`;
+    const luz = Math.sin(p * Math.PI).toFixed(3);
+    hoja.querySelectorAll(".cara").forEach(c => c.style.setProperty("--luz", luz));
+  });
+
+  function cargarVecinasDe(idx) {
+    [idx - 1, idx, idx + 1].forEach(i => hojas[i] && hojas[i].querySelectorAll("img[data-src]").forEach(img => {
+      img.src = img.dataset.src; img.removeAttribute("data-src");
+    }));
+  }
+
+  function soltar(e) {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const a = arrastre;
+    arrastre = null;
+    if (!a.movido) {
+      // Clic simple: pasar página según el lado
+      a.lado === "der" ? siguiente() : anterior();
+      return;
+    }
+    const hoja = hojas[a.idx];
+    hoja.classList.remove("arrastrando");
+    hoja.style.transform = "";
+    const p = a.p ?? 0;
+    const completar = a.lado === "der" ? p > 0.3 : p < 0.7;
+    hoja.querySelectorAll(".cara").forEach(c => c.style.setProperty("--luz", 0));
+    if (completar) {
+      ocupado = true;
+      hoja.classList.toggle("volteada", a.lado === "der");
+      vista += a.lado === "der" ? 1 : -1;
+      actualizarUI();
+      setTimeout(() => { ocupado = false; ordenarCapas(); }, DURACION);
+    } else {
+      setTimeout(ordenarCapas, DURACION);
+    }
+  }
+  libro.addEventListener("pointerup", soltar);
+  libro.addEventListener("pointercancel", soltar);
+
+  /* ======== Inicio ======== */
+  ordenarCapas();
+  actualizarUI();
+})();
+</script>
 </body>
 </html>
