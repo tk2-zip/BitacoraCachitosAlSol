@@ -13,14 +13,14 @@
   :root {
     --amarillo: #FFD829;
     --negro: #000000;
-    /* Proporción de una página (media plana): 1500 x 2420 px */
-    --ratio: 1500 / 2420;
-    /* Alto de la página: el mayor posible sin pasarse del ancho disponible */
+    /* Alto de la página: el mayor posible sin pasarse del ancho disponible.
+       Cada página (media plana) mide 1500 x 2420 px. */
     --alto: min(81.5vh, 81.5svh, calc(57.5vw * 2420 / 3000));
     --ancho-pag: calc(var(--alto) * 1500 / 2420);
     --radio: calc(var(--ancho-pag) * 0.075);
     --margen: clamp(20px, 5.1vw, 98px);
     --tam-texto: clamp(14px, 1.05vw, 20px);
+    --tam-flecha: clamp(48px, 5.6vw, 108px);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,7 +49,6 @@
   .rotulo {
     position: absolute;
     line-height: 1.2;
-    font-weight: 400;
     pointer-events: none;
     z-index: 5;
   }
@@ -58,22 +57,43 @@
   .inf-izq { bottom: calc(var(--margen) * 0.97); left: var(--margen); }
   .inf-der { bottom: calc(var(--margen) * 0.97); right: var(--margen); text-align: right; }
 
+  /* ---------- Contador (editable) ---------- */
   .contador {
     position: absolute;
     left: 50%;
     bottom: calc((100vh - var(--alto)) / 2 - 2.4em);
     bottom: calc((100svh - var(--alto)) / 2 - 2.4em);
     transform: translateX(-50%);
+    display: flex;
+    align-items: baseline;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     z-index: 5;
   }
+  .contador input {
+    width: 2.3ch;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-align: right;
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px dashed transparent;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .2s ease;
+    -moz-appearance: textfield;
+  }
+  .contador input:hover { border-bottom-color: rgba(0,0,0,.55); }
+  .contador input:focus { border-bottom: 1.5px solid var(--negro); cursor: text; }
 
   /* ---------- Flechas ---------- */
   .flecha {
     position: absolute;
     top: 50%;
-    width: clamp(48px, 5.6vw, 108px);
+    width: var(--tam-flecha);
     aspect-ratio: 1;
     transform: translateY(-50%);
     background: none;
@@ -81,13 +101,14 @@
     cursor: pointer;
     color: var(--negro);
     z-index: 6;
-    transition: opacity .35s ease, transform .2s ease;
+    touch-action: manipulation;
+    transition: opacity .3s ease, transform .18s ease;
   }
   .flecha svg { width: 100%; height: 100%; overflow: visible; }
-  .flecha.ant { left: calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - clamp(48px, 5.6vw, 108px)); }
-  .flecha.sig { right: calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - clamp(48px, 5.6vw, 108px)); }
+  .flecha.ant { left:  calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - var(--tam-flecha)); }
+  .flecha.sig { right: calc(50% - var(--ancho-pag) - var(--margen) * 0.6 - var(--tam-flecha)); }
   .flecha:hover:not(:disabled) { transform: translateY(-50%) scale(1.06); }
-  .flecha:active:not(:disabled) { transform: translateY(-50%) scale(0.96); }
+  .flecha:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
   .flecha:disabled { opacity: .22; cursor: default; }
   .flecha:focus-visible { outline: 2px solid var(--negro); outline-offset: 6px; border-radius: 50%; }
 
@@ -99,32 +120,37 @@
     z-index: 2;
   }
 
-  /* La perspectiva se aplica a las hojas (hijas directas); el libro queda plano
-     para que el orden de apilado (z-index) de las hojas sea confiable. */
   .libro {
     position: absolute;
     inset: 0;
+    z-index: 1;
+    /* La perspectiva afecta a las hojas (hijas directas); el libro queda plano
+       para que el orden de apilado (z-index) sea confiable. */
     perspective: calc(var(--ancho-pag) * 5);
-    touch-action: pan-y;
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    cursor: grab;
   }
+  .libro.arrastrando { cursor: grabbing; }
 
-  /* Sombra en el "suelo" que sigue al libro (cerrado: solo a la derecha) */
+  /* Sombras sobre el fondo: una por lado, solo cuando hay papel en reposo ahí */
   .sombra {
     position: absolute;
     top: 0; bottom: 0;
-    left: 50%; width: 50%;
-    border-radius: 0 var(--radio) var(--radio) 0;
+    width: 50%;
     box-shadow: 0 1.2vh 3vh rgba(0,0,0,.18), 0 .3vh .8vh rgba(0,0,0,.12);
-    transition: left .9s cubic-bezier(.45,.05,.25,1), width .9s cubic-bezier(.45,.05,.25,1),
-                border-radius .9s ease;
+    opacity: 0;
+    transition: opacity .12s linear;
     pointer-events: none;
+    z-index: 0;
   }
-  .libro[data-estado="abierto"] .sombra { left: 0; width: 100%; border-radius: var(--radio); }
-  .libro[data-estado="final"] .sombra   { left: 0; width: 50%; border-radius: var(--radio) 0 0 var(--radio); }
+  .sombra.izq { left: 0;  border-radius: var(--radio) 0 0 var(--radio); }
+  .sombra.der { right: 0; border-radius: 0 var(--radio) var(--radio) 0; }
+  .sombra.on  { opacity: 1; transition-duration: .25s; }
 
-  /* Cada hoja ocupa la mitad derecha y gira sobre el lomo (borde izquierdo) */
+  /* Cada hoja ocupa la mitad derecha y gira sobre el lomo (borde izquierdo).
+     La animación la maneja JavaScript, sin transiciones CSS. */
   .hoja {
     position: absolute;
     top: 0;
@@ -133,12 +159,8 @@
     height: 100%;
     transform-origin: left center;
     transform-style: preserve-3d;
-    transform: rotateY(0deg);
-    transition: transform var(--dur, .9s) cubic-bezier(.45,.05,.25,1);
     will-change: transform;
   }
-  .hoja.volteada { transform: rotateY(-180deg); }
-  .hoja.arrastrando { transition: none; }
 
   .cara {
     position: absolute;
@@ -148,10 +170,11 @@
     -webkit-backface-visibility: hidden;
     background: #f3eedd;
   }
-  /* Anverso: página derecha (esquinas redondeadas afuera, a la derecha) */
+  /* Anverso: página derecha (esquinas redondeadas hacia afuera) */
   .cara.frente { border-radius: 0 var(--radio) var(--radio) 0; }
-  /* Reverso: página izquierda (esquinas redondeadas a la izquierda) */
+  /* Reverso: página izquierda */
   .cara.dorso  { transform: rotateY(180deg); border-radius: var(--radio) 0 0 var(--radio); }
+  .cara.tapa   { background: #1c1c1c; }
 
   .cara img {
     position: absolute;
@@ -159,19 +182,16 @@
     height: 100%;
     width: 200%;          /* cada plana es una doble página: se muestra la mitad */
     max-width: none;
-    object-fit: fill;
     pointer-events: none;
     opacity: 0;
-    transition: opacity .4s ease;
+    transition: opacity .3s ease;
   }
   .cara img.cargada { opacity: 1; }
   .cara.frente img { left: -100%; }   /* mitad derecha de la plana */
   .cara.dorso  img { left: 0; }       /* mitad izquierda de la plana */
-  .cara.tapa img   { left: 0; width: 100%; }
+  .cara.tapa   img { left: 0; width: 100%; }
 
-  .cara.tapa { background: #1c1c1c; }
-
-  /* Sombreado que da volumen mientras la hoja gira */
+  /* Sombreado de volumen mientras la hoja gira (--luz lo fija JavaScript) */
   .cara::after {
     content: "";
     position: absolute;
@@ -179,12 +199,11 @@
     pointer-events: none;
     opacity: var(--luz, 0);
   }
-  .cara.frente::after { background: linear-gradient(to right, rgba(0,0,0,.35), rgba(0,0,0,.08) 40%, rgba(255,255,255,.08)); }
-  .cara.dorso::after  { background: linear-gradient(to left,  rgba(0,0,0,.35), rgba(0,0,0,.08) 40%, rgba(255,255,255,.08)); }
+  .cara.frente::after { background: linear-gradient(to right, rgba(0,0,0,.32), rgba(0,0,0,.06) 45%, rgba(255,255,255,.10)); }
+  .cara.dorso::after  { background: linear-gradient(to left,  rgba(0,0,0,.32), rgba(0,0,0,.06) 45%, rgba(255,255,255,.10)); }
 
   /* Leve sombra del lomo sobre el papel */
-  .cara.frente:not(.tapa)::before,
-  .cara.dorso:not(.tapa)::before {
+  .cara:not(.tapa)::before {
     content: "";
     position: absolute;
     top: 0; bottom: 0;
@@ -195,16 +214,47 @@
   .cara.frente:not(.tapa)::before { left: 0;  background: linear-gradient(to right, rgba(0,0,0,.10), transparent); }
   .cara.dorso:not(.tapa)::before  { right: 0; background: linear-gradient(to left,  rgba(0,0,0,.10), transparent); }
 
-  /* Zonas clicables sobre el libro */
-  .zona {
+  /* ---------- Bienvenida (al lado de la tapa) ---------- */
+  .bienvenida {
     position: absolute;
-    top: 0; bottom: 0; width: 50%;
-    z-index: 900;
-    cursor: pointer;
+    top: 0; left: 0;
+    width: 50%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 9% 0 4%;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity .35s ease, transform .35s ease;
   }
-  .zona.izq { left: 0; }
-  .zona.der { right: 0; }
-  .zona[hidden] { display: none; }
+  .bienvenida.oculta { opacity: 0; transform: translateX(-12px); transition-duration: .2s; }
+  .bienvenida h1 {
+    font-size: 1.55em;
+    font-weight: 500;
+    line-height: 1.15;
+    margin-bottom: .8em;
+  }
+  .bienvenida p {
+    font-size: 1em;
+    line-height: 1.4;
+    margin-bottom: .6em;
+    max-width: 22em;
+  }
+  .bienvenida .gesto {
+    display: flex;
+    align-items: center;
+    gap: .6em;
+    margin-top: .6em;
+    font-size: .9em;
+  }
+  .bienvenida .gesto svg { width: 2.4em; height: 2.4em; flex: none; }
+  .bienvenida .mano { animation: deslizar 2.2s ease-in-out infinite; }
+  @keyframes deslizar {
+    0%, 15%  { transform: translateX(6px); }
+    55%, 70% { transform: translateX(-6px); }
+    100%     { transform: translateX(6px); }
+  }
 
   .ayuda-sr {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -217,25 +267,23 @@
       --alto: min(calc(94vw * 2420 / 3000), 62vh, 62svh);
       --margen: 20px;
       --tam-texto: 14px;
+      --tam-flecha: 52px;
     }
-    .flecha {
-      top: auto;
-      bottom: 22px;
-      transform: none;
-      width: 52px;
-    }
-    .flecha:hover:not(:disabled),
-    .flecha:active:not(:disabled) { transform: none; }
-    .flecha.ant { left: calc(50% - 110px); }
-    .flecha.sig { right: calc(50% - 110px); }
-    .contador {
-      bottom: 38px;
-    }
-    .inf-izq, .inf-der { bottom: 90px; }
+    .flecha { top: auto; bottom: 22px; transform: none; }
+    .flecha:hover:not(:disabled) { transform: none; }
+    .flecha:active:not(:disabled) { transform: scale(0.94); }
+    .flecha.ant { left: calc(50% - 115px); }
+    .flecha.sig { right: calc(50% - 115px); }
+    .contador { bottom: 36px; font-size: 16px; }
+    .inf-izq, .inf-der { bottom: 92px; }
+    .bienvenida { padding: 0 6% 0 0; }
+    .bienvenida h1 { font-size: 13.5px; margin-bottom: .6em; }
+    .bienvenida p { font-size: 11.5px; line-height: 1.35; }
+    .bienvenida .gesto { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hoja, .sombra { transition-duration: .01s; }
+    .bienvenida .mano { animation: none; }
   }
 </style>
 </head>
@@ -251,10 +299,27 @@
   </button>
 
   <div class="escena">
-    <div class="libro" id="libro" data-estado="cerrado" aria-live="polite">
-      <div class="sombra"></div>
-      <div class="zona izq" hidden aria-hidden="true"></div>
-      <div class="zona der" aria-hidden="true"></div>
+    <div class="bienvenida" id="bienvenida">
+      <h1>¡Hola! Te doy la bienvenida a mi bitácora de procesos</h1>
+      <p>Arrastra las páginas con el mouse o el dedo, o usa las flechas para hojearla.</p>
+      <p>También puedes tocar el número de página de abajo para saltar directo a una plana.</p>
+      <div class="gesto" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <g class="mano">
+            <path d="M19 26V12.5a2.5 2.5 0 0 1 5 0V24"/>
+            <path d="M24 22.5v-2a2.5 2.5 0 0 1 5 0v3"/>
+            <path d="M29 23v-1a2.5 2.5 0 0 1 5 0v4"/>
+            <path d="M34 25a2.5 2.5 0 0 1 5 0v6c0 6.5-4.5 11-11 11h-2c-4 0-6.5-1.7-8.8-4.6L11.5 31a2.6 2.6 0 0 1 3.9-3.4L19 31"/>
+          </g>
+          <path d="M8 9h9M8 9l3-3M8 9l3 3" opacity=".7"/>
+        </svg>
+        <span>Arrastra hacia la izquierda para pasar la página</span>
+      </div>
+    </div>
+
+    <div class="libro" id="libro">
+      <div class="sombra izq"></div>
+      <div class="sombra der on"></div>
     </div>
   </div>
 
@@ -262,8 +327,12 @@
     <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#flecha-der"/></svg>
   </button>
 
-  <p class="contador"><span id="actual">00</span>/<span id="total">00</span></p>
-  <p class="ayuda-sr" id="estado-sr"></p>
+  <div class="contador">
+    <input id="ir" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00"
+           aria-label="Número de página: escribe un número para ir a esa página" title="Escribe un número para ir a esa página">
+    <span>/</span><span id="total">00</span>
+  </div>
+  <p class="ayuda-sr" id="estado-sr" aria-live="polite"></p>
 </main>
 
 <!-- Flechas con trazo "a mano" -->
@@ -292,26 +361,34 @@
 
 <script>
 (() => {
-  /* ======== Configuración ======== */
+  /* ================= Configuración ================= */
   const CARPETA = "recortadas/";
   const TAPA = "tapa.webp";
   const CONTRATAPA = "tapatrasera.webp";
-  // Planas en orden (la 26 no existe en el escaneo; si la agregas, quita el filtro)
+  // Planas en orden (la 26 no existe en el escaneo; si la agregas, borra el filtro)
   const PLANAS = Array.from({ length: 37 }, (_, i) => i + 1)
     .filter(n => n !== 26)
     .map(n => `plana${n}.webp`);
-  let DURACION = 900; // ms, igual que la transición CSS (--dur)
 
-  /* ======== Construcción de las hojas ========
-     Hoja 0:     anverso = tapa,                 reverso = mitad izq. de plana 1
+  const DUR_FLECHA = 850;   // ms: paso de página con flecha / clic / teclado
+  const DUR_SALTO  = 520;   // ms por hoja al saltar varias páginas
+  const SENSIBILIDAD = 0.85; // < 1 = la hoja sigue al dedo más rápido
+
+  const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const easeOut   = t => 1 - Math.pow(1 - t, 3);
+  const dos = n => String(n).padStart(2, "0");
+  const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ================= Construcción de las hojas =================
+     Hoja 0:     anverso = tapa,                  reverso = mitad izq. de plana 1
      Hoja k:     anverso = mitad der. de plana k, reverso = mitad izq. de plana k+1
-     Hoja final: anverso = mitad der. última,    reverso = contratapa
-     Vistas: 0 = cerrado (tapa), 1..N = planas, N+1 = cerrado (contratapa)   */
+     Hoja final: anverso = mitad der. última,     reverso = contratapa
+     Vista v = cantidad de hojas volteadas: 0 = tapa, 1..N = planas, N+1 = contratapa */
   const libro = document.getElementById("libro");
-  const zonaIzq = libro.querySelector(".zona.izq");
-  const zonaDer = libro.querySelector(".zona.der");
-  const hojas = [];
+  const sombraIzq = libro.querySelector(".sombra.izq");
+  const sombraDer = libro.querySelector(".sombra.der");
   const N = PLANAS.length;
+  const hojas = [];
 
   function crearCara(clase, src, alt) {
     const cara = document.createElement("div");
@@ -327,43 +404,78 @@
   }
 
   for (let i = 0; i <= N; i++) {
-    const hoja = document.createElement("div");
-    hoja.className = "hoja";
-    const frente = i === 0
-      ? crearCara("frente tapa", TAPA, "Tapa de la bitácora")
-      : crearCara("frente", PLANAS[i - 1], `Plana ${i}, página derecha`);
-    const dorso = i === N
-      ? crearCara("dorso tapa", CONTRATAPA, "Contratapa de la bitácora")
-      : crearCara("dorso", PLANAS[i], `Plana ${i + 1}, página izquierda`);
-    hoja.append(frente, dorso);
-    libro.insertBefore(hoja, zonaIzq);
-    hojas.push(hoja);
+    const el = document.createElement("div");
+    el.className = "hoja";
+    el.append(
+      i === 0 ? crearCara("frente tapa", TAPA, "Tapa de la bitácora")
+              : crearCara("frente", PLANAS[i - 1], `Plana ${i}, página derecha`),
+      i === N ? crearCara("dorso tapa", CONTRATAPA, "Contratapa de la bitácora")
+              : crearCara("dorso", PLANAS[i], `Plana ${i + 1}, página izquierda`)
+    );
+    libro.appendChild(el);
+    // ang: 0 = apoyada a la derecha, 180 = volteada a la izquierda
+    hojas.push({ i, el, ang: 0, anim: null, drag: false });
   }
 
-  /* ======== Estado ======== */
-  let vista = 0;            // cuántas hojas están volteadas
-  let ocupado = false;
+  /* ================= Motor de animación =================
+     Cada hoja se anima por separado, así varias pueden moverse a la vez
+     y el usuario nunca tiene que esperar a que termine una animación. */
+  function pintar(h) {
+    h.el.style.transform = `rotateY(${-h.ang}deg)`;
+    // A la derecha: la hoja de menor índice queda arriba; a la izquierda, la de mayor.
+    h.el.style.zIndex = h.ang < 90 ? 2 + N - h.i : 2 + h.i;
+    h.el.style.setProperty("--luz", (Math.sin(h.ang * Math.PI / 180) * 0.9).toFixed(3));
+  }
+
+  function actualizarSombras() {
+    // Solo hay sombra en un lado si ahí hay papel quieto (no en movimiento).
+    let izq = false, der = false;
+    for (const h of hojas) {
+      if (h.anim || h.drag) continue;
+      if (h.ang >= 180) izq = true; else if (h.ang <= 0) der = true;
+    }
+    sombraIzq.classList.toggle("on", izq);
+    sombraDer.classList.toggle("on", der);
+  }
+
+  let raf = 0;
+  function pedirCuadro() { if (!raf) raf = requestAnimationFrame(cuadro); }
+  function cuadro(ahora) {
+    raf = 0;
+    let activo = false;
+    for (const h of hojas) {
+      const a = h.anim;
+      if (!a) continue;
+      const t = (ahora - a.t0) / a.dur;
+      if (t < 0) { activo = true; continue; }
+      if (t >= 1) { h.ang = a.hasta; h.anim = null; }
+      else { h.ang = a.desde + (a.hasta - a.desde) * a.curva(t); activo = true; }
+      pintar(h);
+    }
+    actualizarSombras();
+    if (activo) pedirCuadro();
+  }
+
+  function animar(h, hasta, dur, curva, retraso = 0) {
+    h.drag = false;
+    if (h.ang === hasta && !h.anim) return;
+    h.anim = { desde: h.ang, hasta, dur, curva, t0: performance.now() + retraso };
+    actualizarSombras();
+    pedirCuadro();
+  }
+
+  /* ================= Navegación ================= */
+  let vista = 0;
   const ant = document.querySelector(".flecha.ant");
   const sig = document.querySelector(".flecha.sig");
-  const txtActual = document.getElementById("actual");
-  const txtTotal = document.getElementById("total");
+  const inputIr = document.getElementById("ir");
+  const bienvenida = document.getElementById("bienvenida");
   const estadoSR = document.getElementById("estado-sr");
-  const dos = n => String(n).padStart(2, "0");
-  txtTotal.textContent = dos(N + 1);
+  document.getElementById("total").textContent = dos(N + 1);
 
-  function ordenarCapas(enMovimiento = -1) {
-    hojas.forEach((h, i) => {
-      // Las no volteadas: la primera arriba. Las volteadas: la última arriba.
-      let z = i < vista ? i + 1 : N + 1 - i;
-      if (i === enMovimiento) z = 800;
-      h.style.zIndex = z;
-    });
-  }
-
-  // Carga perezosa: solo las imágenes cercanas a la vista actual
-  function cargarCercanas() {
-    for (let i = Math.max(0, vista - 2); i <= Math.min(N, vista + 2); i++) {
-      hojas[i].querySelectorAll("img[data-src]").forEach(img => {
+  function cargarImagenes(desde, hasta) {
+    for (let i = Math.max(0, desde); i <= Math.min(N, hasta); i++) {
+      hojas[i].el.querySelectorAll("img[data-src]").forEach(img => {
         img.src = img.dataset.src;
         img.removeAttribute("data-src");
       });
@@ -371,41 +483,27 @@
   }
 
   function actualizarUI() {
-    libro.dataset.estado = vista === 0 ? "cerrado" : vista === N + 1 ? "final" : "abierto";
     ant.disabled = vista === 0;
     sig.disabled = vista === N + 1;
-    zonaIzq.hidden = vista === 0;
-    zonaDer.hidden = vista === N + 1;
-    txtActual.textContent = dos(vista);
+    if (document.activeElement !== inputIr) inputIr.value = dos(vista);
+    bienvenida.classList.toggle("oculta", vista !== 0);
     estadoSR.textContent = vista === 0 ? "Tapa" : vista === N + 1 ? "Contratapa" : `Plana ${vista} de ${N}`;
-    cargarCercanas();
+    cargarImagenes(vista - 3, vista + 3);
   }
 
-  function animarLuz(hoja, haciaAdelante) {
-    // Sombreado que sube a la mitad del giro y luego baja
-    const caras = hoja.querySelectorAll(".cara");
-    const t0 = performance.now();
-    function paso(t) {
-      const p = Math.min(1, (t - t0) / DURACION);
-      const luz = Math.sin(p * Math.PI);
-      caras.forEach(c => c.style.setProperty("--luz", luz.toFixed(3)));
-      if (p < 1) requestAnimationFrame(paso);
-    }
-    requestAnimationFrame(paso);
-  }
-
-  function irA(destino) {
-    if (ocupado || destino < 0 || destino > N + 1 || destino === vista) return;
+  // Va a una vista; si son varias hojas, las hojea en cascada
+  function irA(destino, dur) {
+    destino = limitar(destino, 0, N + 1);
+    if (destino === vista) return;
     const adelante = destino > vista;
-    const idx = adelante ? vista : vista - 1;
-    const hoja = hojas[idx];
-    ocupado = true;
-    ordenarCapas(idx);
-    hoja.classList.toggle("volteada", adelante);
-    animarLuz(hoja, adelante);
+    const pasos = Math.abs(destino - vista);
+    const duracion = dur ?? (pasos > 1 ? DUR_SALTO : DUR_FLECHA);
+    const escalon = pasos > 1 ? Math.min(55, 600 / pasos) : 0;
+    let k = 0;
+    if (adelante) for (let i = vista; i < destino; i++) animar(hojas[i], 180, duracion, easeInOut, k++ * escalon);
+    else          for (let i = vista - 1; i >= destino; i--) animar(hojas[i], 0, duracion, easeInOut, k++ * escalon);
     vista = destino;
     actualizarUI();
-    setTimeout(() => { ocupado = false; ordenarCapas(); }, DURACION);
   }
   const siguiente = () => irA(vista + 1);
   const anterior  = () => irA(vista - 1);
@@ -414,99 +512,104 @@
   ant.addEventListener("click", anterior);
 
   document.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); siguiente(); }
-    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); anterior(); }
-    if (e.key === "Home") hojear(0);
-    if (e.key === "End") hojear(N + 1);
+    if (e.target === inputIr) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); siguiente(); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); anterior(); }
+    else if (e.key === "Home") irA(0);
+    else if (e.key === "End") irA(N + 1);
   });
 
-  // Hojea rápidamente, una hoja a la vez, hasta llegar al destino
-  let hojeando = false;
-  async function hojear(destino) {
-    if (hojeando) return;
-    hojeando = true;
-    DURACION = 260;
-    libro.style.setProperty("--dur", "0.26s");
-    while (vista !== destino) {
-      if (!ocupado) irA(vista + (destino > vista ? 1 : -1));
-      await new Promise(r => setTimeout(r, 30));
-    }
-    await new Promise(r => setTimeout(r, DURACION));
-    DURACION = 900;
-    libro.style.removeProperty("--dur");
-    hojeando = false;
+  /* ================= Contador editable: saltar a una página ================= */
+  inputIr.addEventListener("focus", () => setTimeout(() => inputIr.select(), 0));
+  inputIr.addEventListener("input", () => { inputIr.value = inputIr.value.replace(/\D/g, ""); });
+  function confirmarSalto() {
+    const n = parseInt(inputIr.value, 10);
+    if (!Number.isNaN(n)) irA(limitar(n, 0, N + 1));
+    inputIr.value = dos(vista);
   }
+  inputIr.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); confirmarSalto(); inputIr.blur(); }
+    if (e.key === "Escape") { inputIr.value = dos(vista); inputIr.blur(); }
+  });
+  inputIr.addEventListener("blur", confirmarSalto);
 
-  /* ======== Arrastrar la hoja con el dedo o el mouse ======== */
+  /* ================= Arrastre con mouse o dedo =================
+     La hoja sigue al puntero: el borde libre de la página se ubica donde está el
+     dedo (cos del ángulo = posición relativa al lomo). Se puede agarrar una hoja
+     aunque otra siga animándose. */
   let arrastre = null;
 
   libro.addEventListener("pointerdown", e => {
-    if (ocupado || e.button > 0) return;
+    if (arrastre || (e.pointerType === "mouse" && e.button !== 0)) return;
     const r = libro.getBoundingClientRect();
-    const lado = (e.clientX - r.left) < r.width / 2 ? "izq" : "der";
-    if (lado === "der" && vista === N + 1) return;
-    if (lado === "izq" && vista === 0) return;
+    const W = r.width / 2;
+    const lado = e.clientX < r.left + W ? "izq" : "der";
     const idx = lado === "der" ? vista : vista - 1;
-    arrastre = { lado, idx, x0: e.clientX, ancho: r.width / 2, movido: false, id: e.pointerId };
+    if (idx < 0 || idx > N) return;
+    e.preventDefault();
+    try { libro.setPointerCapture(e.pointerId); } catch (_) {}
+    arrastre = { id: e.pointerId, h: hojas[idx], idx, lado, W, x0: e.clientX, movido: false, muestras: [] };
+    cargarImagenes(idx - 1, idx + 2);
   });
 
   libro.addEventListener("pointermove", e => {
-    if (!arrastre || e.pointerId !== arrastre.id) return;
-    const dx = e.clientX - arrastre.x0;
-    if (!arrastre.movido && Math.abs(dx) < 8) return;
-    const hoja = hojas[arrastre.idx];
-    if (!arrastre.movido) {
-      arrastre.movido = true;
-      libro.setPointerCapture(e.pointerId);
-      ordenarCapas(arrastre.idx);
-      hoja.classList.add("arrastrando");
-      cargarVecinasDe(arrastre.idx);
+    const a = arrastre;
+    if (!a || e.pointerId !== a.id) return;
+    if (!a.movido) {
+      if (Math.abs(e.clientX - a.x0) < 4) return;
+      a.movido = true;
+      a.h.anim = null;           // toma la hoja desde donde esté, sin saltos
+      a.h.drag = true;
+      a.base = Math.cos(a.h.ang * Math.PI / 180);
+      a.x0 = e.clientX;
+      libro.classList.add("arrastrando");
+      actualizarSombras();
     }
-    // progreso 0 (plana) → 1 (volteada)
-    let p = arrastre.lado === "der" ? -dx / (arrastre.ancho * 2) : 1 - dx / (arrastre.ancho * 2);
-    p = Math.max(0, Math.min(1, p));
-    arrastre.p = p;
-    hoja.style.transform = `rotateY(${-180 * p}deg)`;
-    const luz = Math.sin(p * Math.PI).toFixed(3);
-    hoja.querySelectorAll(".cara").forEach(c => c.style.setProperty("--luz", luz));
+    if (!a.h.drag) { arrastre = null; libro.classList.remove("arrastrando"); return; } // la tomó una flecha
+    const c = limitar(a.base + (e.clientX - a.x0) / (a.W * SENSIBILIDAD), -1, 1);
+    a.h.ang = Math.acos(c) * 180 / Math.PI;
+    pintar(a.h);
+    a.muestras.push([e.timeStamp, e.clientX]);
+    if (a.muestras.length > 5) a.muestras.shift();
   });
 
-  function cargarVecinasDe(idx) {
-    [idx - 1, idx, idx + 1].forEach(i => hojas[i] && hojas[i].querySelectorAll("img[data-src]").forEach(img => {
-      img.src = img.dataset.src; img.removeAttribute("data-src");
-    }));
-  }
-
   function soltar(e) {
-    if (!arrastre || e.pointerId !== arrastre.id) return;
     const a = arrastre;
+    if (!a || e.pointerId !== a.id) return;
     arrastre = null;
-    if (!a.movido) {
-      // Clic simple: pasar página según el lado
-      a.lado === "der" ? siguiente() : anterior();
+    libro.classList.remove("arrastrando");
+
+    if (!a.movido) {               // toque / clic simple
+      if (e.type === "pointerup") a.lado === "der" ? siguiente() : anterior();
       return;
     }
-    const hoja = hojas[a.idx];
-    hoja.classList.remove("arrastrando");
-    hoja.style.transform = "";
-    const p = a.p ?? 0;
-    const completar = a.lado === "der" ? p > 0.3 : p < 0.7;
-    hoja.querySelectorAll(".cara").forEach(c => c.style.setProperty("--luz", 0));
-    if (completar) {
-      ocupado = true;
-      hoja.classList.toggle("volteada", a.lado === "der");
-      vista += a.lado === "der" ? 1 : -1;
-      actualizarUI();
-      setTimeout(() => { ocupado = false; ordenarCapas(); }, DURACION);
-    } else {
-      setTimeout(ordenarCapas, DURACION);
+    if (!a.h.drag) return;
+
+    // Velocidad del gesto (px/ms) para reconocer un "flick" rápido
+    let v = 0;
+    const m = a.muestras;
+    if (m.length >= 2) {
+      const dt = m[m.length - 1][0] - m[0][0];
+      if (dt > 0 && performance.now() - m[m.length - 1][0] < 120) v = (m[m.length - 1][1] - m[0][1]) / dt;
     }
+    let voltear;
+    if (v < -0.25) voltear = true;          // gesto rápido a la izquierda
+    else if (v > 0.25) voltear = false;     // gesto rápido a la derecha
+    else voltear = a.lado === "der" ? a.h.ang > 40 : a.h.ang > 140;
+
+    const hasta = voltear ? 180 : 0;
+    const resto = Math.abs(hasta - a.h.ang) / 180;
+    animar(a.h, hasta, 180 + 520 * resto, easeOut);
+    vista = voltear ? a.idx + 1 : a.idx;
+    actualizarUI();
   }
   libro.addEventListener("pointerup", soltar);
   libro.addEventListener("pointercancel", soltar);
+  libro.addEventListener("lostpointercapture", e => { if (arrastre && arrastre.id === e.pointerId) soltar(e); });
 
-  /* ======== Inicio ======== */
-  ordenarCapas();
+  /* ================= Inicio ================= */
+  hojas.forEach(pintar);
+  actualizarSombras();
   actualizarUI();
 })();
 </script>
